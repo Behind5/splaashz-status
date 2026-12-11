@@ -63,3 +63,6 @@ body{overflow-x:clip;touch-action:manipulation}
 .panel{padding:20px 18px;border-radius:20px}h1{font-size:30px}}
 @media(max-width:480px){.toplogo{height:26px}.grid{gap:10px}
 .stat .big{font-size:26px}}
+footer{line-height:1.8;padding:14px 8px 22px}
+@media(max-width:820px){.head{flex-wrap:wrap;gap:8px}.head h2{font-size:22px}.bars{grid-template-columns:repeat(30,1fr);gap:4px}.stat h3{font-size:15px;line-height:1.35}.pill{padding:6px 10px}}
+.brandlogo{filter:invert(1)}
