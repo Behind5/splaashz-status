@@ -1,0 +1,388 @@
+/* Splaashz Status — reads public Firestore data and renders it.
+ *
+ * FILL THIS IN AFTER CREATING THE FIREBASE PROJECT:
+ * Firebase console > Project settings > Your apps > Web app >
+ * copy the firebaseConfig object here. These values are PUBLIC
+ * client config (not secrets) — the Firestore rules are what
+ * protect the data (public read on checks/incidents/meta/stats,
+ * no client writes anywhere, config/* fully closed).
+ *
+ * Until the config is filled in (or with ?demo=1 in the URL),
+ * the page renders with clearly-labelled DEMO data so it can be
+ * previewed locally without a Firebase project.
+ */
+(function () {
+  'use strict';
+
+  var FIREBASE_CONFIG = {
+    apiKey: 'AIzaSyAfWLDR-m3zcX3BAj-s9KLy3tEqxZP8uTs',
+    authDomain: 'splaashz-status.firebaseapp.com',
+    projectId: 'splaashz-status',
+    storageBucket: 'splaashz-status.firebasestorage.app',
+    messagingSenderId: '533401422354',
+    appId: '1:533401422354:web:8f3980541b8c32dd6366cb',
+  };
+
+  var STALE_MS = 15 * 60 * 1000; // no check for 15 min = status unknown
+  var REFRESH_MS = 60 * 1000; // re-read stats every 60 seconds
+  var TZ = 'Asia/Dhaka'; // display times in Dhaka time
+
+  /* ------------------------------------------------------------------ */
+  /* Pure helpers (also unit-tested in node — see the repo README).      */
+  /* ------------------------------------------------------------------ */
+
+  function pad(n) { return String(n).padStart(2, '0'); }
+
+  /** UTC hour bucket ids, newest first: ["2026-12-09-13", ...]. */
+  function hourIds(nowMs, n) {
+    var out = [];
+    var d = new Date(nowMs);
+    d.setUTCMinutes(0, 0, 0);
+    for (var i = 0; i < n; i++) {
+      out.push(d.getUTCFullYear() + '-' + pad(d.getUTCMonth() + 1) + '-' + pad(d.getUTCDate()) + '-' + pad(d.getUTCHours()));
+      d.setUTCHours(d.getUTCHours() - 1);
+    }
+    return out;
+  }
+
+  /** UTC day bucket ids, newest first: ["2026-12-09", ...]. */
+  function dayIds(nowMs, n) {
+    var out = [];
+    var d = new Date(nowMs);
+    d.setUTCHours(0, 0, 0, 0);
+    for (var i = 0; i < n; i++) {
+      out.push(d.getUTCFullYear() + '-' + pad(d.getUTCMonth() + 1) + '-' + pad(d.getUTCDate()));
+      d.setUTCDate(d.getUTCDate() - 1);
+    }
+    return out;
+  }
+
+  /**
+   * Uptime % from stat buckets [{up, down, checks, totalMs}].
+   * Missing buckets are simply absent from the list (never counted
+   * as up or down). Returns null when there are no checks at all.
+   */
+  function uptimePct(buckets) {
+    var up = 0, total = 0, ms = 0;
+    for (var i = 0; i < buckets.length; i++) {
+      var b = buckets[i] || {};
+      up += b.up || 0;
+      total += (b.up || 0) + (b.down || 0);
+      ms += b.totalMs || 0;
+    }
+    if (total === 0) return null;
+    return { pct: (up / total) * 100, checks: total, avgMs: ms / total };
+  }
+
+  function fmtPct(p) {
+    if (p === null || p === undefined || typeof p.pct !== 'number') return '—';
+    return (Math.round(p.pct * 100) / 100).toFixed(2) + '%';
+  }
+
+  /** "14 min", "2 h 5 min", "<1 min". */
+  function fmtDuration(minutes) {
+    if (minutes === null || minutes === undefined) return '—';
+    if (minutes < 1) return '<1 min';
+    if (minutes < 60) return Math.round(minutes) + ' min';
+    var h = Math.floor(minutes / 60);
+    var m = Math.round(minutes % 60);
+    return h + ' h' + (m ? ' ' + m + ' min' : '');
+  }
+
+  /** "just now", "3 min ago", "2 h ago", "5 d ago". */
+  function timeAgo(tsMs, nowMs) {
+    var s = Math.max(0, Math.floor((nowMs - tsMs) / 1000));
+    if (s < 60) return 'just now';
+    var m = Math.floor(s / 60);
+    if (m < 60) return m + ' min ago';
+    var h = Math.floor(m / 60);
+    if (h < 24) return h + ' h ago';
+    return Math.floor(h / 24) + ' d ago';
+  }
+
+  function fmtTime(tsMs) {
+    try {
+      return new Intl.DateTimeFormat('en-GB', {
+        timeZone: TZ, day: '2-digit', month: 'short',
+        hour: '2-digit', minute: '2-digit', hour12: true,
+      }).format(new Date(tsMs));
+    } catch (e) {
+      return new Date(tsMs).toLocaleString();
+    }
+  }
+
+  /** Accepts a Firestore Timestamp, a Date, or epoch ms. */
+  function toMs(v) {
+    if (!v) return null;
+    if (typeof v.toMillis === 'function') return v.toMillis();
+    if (typeof v.toDate === 'function') return v.toDate().getTime();
+    if (v instanceof Date) return v.getTime();
+    if (typeof v === 'number') return v;
+    if (typeof v.seconds === 'number') return v.seconds * 1000;
+    return null;
+  }
+
+  /**
+   * Classify the live banner. NEVER reports "up" without a fresh
+   * check: a stale feed shows "unknown", never a fake green.
+   */
+  function classifyStatus(meta, nowMs) {
+    if (!meta || !meta.checkedAt) {
+      return { state: 'unknown', title: 'Status Unknown', sub: 'No checks have run yet.' };
+    }
+    var age = nowMs - meta.checkedAt;
+    if (age > STALE_MS) {
+      return { state: 'unknown', title: 'Status Unknown', sub: 'Last check was ' + timeAgo(meta.checkedAt, nowMs) + '.' };
+    }
+    if (meta.status === 'up') {
+      return { state: 'up', title: 'All Systems Operational', sub: 'Last checked ' + timeAgo(meta.checkedAt, nowMs) + (meta.http ? ' · HTTP ' + meta.http : '') };
+    }
+    if (meta.status === 'down') {
+      return { state: 'down', title: 'Website Down', sub: 'splaashz.com is not responding · last check ' + timeAgo(meta.checkedAt, nowMs) + (meta.http ? ' · HTTP ' + meta.http : ' · no response') };
+    }
+    return { state: 'unknown', title: 'Status Unknown', sub: 'Unexpected status value.' };
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Demo data (shown when Firebase is not configured, or ?demo=1).     */
+  /* ------------------------------------------------------------------ */
+
+  function mockData() {
+    var now = Date.now();
+    var H = 3600 * 1000, D = 24 * H;
+    function buckets(n, downEvery) {
+      var out = [];
+      for (var i = 0; i < n; i++) {
+        var down = downEvery && i % downEvery === 0 ? 1 : 0;
+        out.push({ up: 12 - down, down: down, checks: 12, totalMs: (12 - down) * 310 + down * 0 });
+      }
+      return out;
+    }
+    var dIds = dayIds(now, 90);
+    var daily = buckets(90, 7);
+    daily.forEach(function (b, i) { b._id = dIds[i]; });
+    return {
+      meta: { status: 'up', ms: 312, http: 200, checkedAt: now - 2 * 60 * 1000, incidentId: null },
+      hourly: buckets(24, 0),
+      daily90: daily,
+      incidents: [
+        { id: 'demo1', start: now - 1 * D - 3 * H, end: now - 1 * D - 3 * H + 14 * 60 * 1000, duration_minutes: 14, cause: 'HTTP 500', resolved: true },
+        { id: 'demo2', start: now - 5 * D, end: now - 5 * D + 32 * 60 * 1000, duration_minutes: 32, cause: 'no response', resolved: true },
+      ],
+    };
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Rendering (browser only).                                           */
+  /* ------------------------------------------------------------------ */
+
+  var els = {};
+  function $(id) { return document.getElementById(id); }
+
+  function renderBanner(meta) {
+    var c = classifyStatus(meta, Date.now());
+    var banner = els.banner;
+    banner.className = 'banner ' + c.state;
+    els.bannerTitle.textContent = c.title;
+    els.bannerSub.textContent = c.sub;
+    els.bannerMs.textContent = meta && typeof meta.ms === 'number' ? meta.ms + ' ms' : '—';
+    els.liveDot.style.display = '';
+  }
+
+  function renderUptime(hourly, daily) {
+    var u24 = uptimePct(hourly);
+    var u7 = uptimePct(daily.slice(0, 7));
+    var u30 = uptimePct(daily.slice(0, 30));
+    setUptime(els.up24, els.up24note, u24, 'checks in the last 24 h');
+    setUptime(els.up7, els.up7note, u7, 'checks in the last 7 days');
+    setUptime(els.up30, els.up30note, u30, 'checks in the last 30 days');
+    if (u24 && u24.checks > 0) {
+      els.avgMs.textContent = Math.round(u24.avgMs) + ' ms';
+      els.avgNote.textContent = u24.checks + ' checks in the last 24 h';
+      els.avgMs.className = 'card-value' + (u24.avgMs < 1000 ? ' good' : '');
+    } else {
+      els.avgMs.textContent = '—';
+      els.avgNote.textContent = 'no checks yet';
+      els.avgMs.className = 'card-value';
+    }
+  }
+
+  function setUptime(valEl, noteEl, u, label) {
+    valEl.textContent = fmtPct(u);
+    valEl.className = 'card-value' + (u && u.pct >= 99 ? ' good' : u && u.pct < 95 ? ' bad' : '');
+    noteEl.textContent = u ? u.checks + ' ' + label : 'no checks yet';
+  }
+
+  function renderIncidents(incidents) {
+    var list = els.incidentList;
+    list.innerHTML = '';
+    if (!incidents || incidents.length === 0) {
+      var li = document.createElement('li');
+      li.className = 'incident empty';
+      li.textContent = 'No incidents recorded. That is good news.';
+      list.appendChild(li);
+      return;
+    }
+    incidents.forEach(function (inc) {
+      var li = document.createElement('li');
+      li.className = 'incident';
+      var badge = document.createElement('span');
+      badge.className = 'badge ' + (inc.resolved ? 'resolved' : 'ongoing');
+      badge.textContent = inc.resolved ? 'Resolved' : 'Ongoing';
+      var when = document.createElement('span');
+      when.className = 'when';
+      when.textContent = fmtTime(toMs(inc.start));
+      var meta = document.createElement('span');
+      meta.className = 'meta';
+      var dur = inc.resolved
+        ? fmtDuration(inc.duration_minutes)
+        : fmtDuration((Date.now() - toMs(inc.start)) / 60000) + ' and counting';
+      meta.textContent = 'Down for ' + dur + (inc.cause ? ' · ' + inc.cause : '');
+      li.appendChild(badge);
+      li.appendChild(when);
+      li.appendChild(meta);
+      list.appendChild(li);
+    });
+  }
+
+  function renderComponent(meta) {
+    var el = els.componentStatus;
+    if (!el) return;
+    if (!meta || !meta.checkedAt || (Date.now() - meta.checkedAt) > STALE_MS) {
+      el.textContent = 'Unknown';
+      el.className = 'component-status unknown';
+    } else if (meta.status === 'up') {
+      el.textContent = 'Operational';
+      el.className = 'component-status up';
+    } else if (meta.status === 'down') {
+      el.textContent = 'Down';
+      el.className = 'component-status down';
+    } else {
+      el.textContent = 'Unknown';
+      el.className = 'component-status unknown';
+    }
+  }
+
+  function renderBars(dayIdList, dailyBuckets) {
+    var barsEl = els.uptimeBars;
+    if (!barsEl) return;
+    var byId = {};
+    dailyBuckets.forEach(function (b) { if (b._id) byId[b._id] = b; });
+    barsEl.innerHTML = '';
+    dayIdList.forEach(function (id) {
+      var b = byId[id];
+      var bar = document.createElement('div');
+      bar.className = 'bar';
+      if (!b) {
+        bar.className += ' nodata';
+        bar.title = id + ' — no data';
+      } else {
+        var total = (b.up || 0) + (b.down || 0);
+        var pct = total === 0 ? null : (b.up / total) * 100;
+        if (pct === null) { bar.className += ' nodata'; bar.title = id + ' — no data'; }
+        else if (pct >= 100) { bar.title = id + ' — 100% uptime'; }
+        else if (pct >= 95) { bar.className += ' partial'; bar.title = id + ' — ' + pct.toFixed(2) + '% uptime'; }
+        else { bar.className += ' down'; bar.title = id + ' — ' + pct.toFixed(2) + '% uptime'; }
+      }
+      barsEl.appendChild(bar);
+    });
+    var u90 = uptimePct(dailyBuckets);
+    if (els.uptime90) els.uptime90.textContent = u90 ? fmtPct(u90) + ' uptime' : '—';
+  }
+
+  function boot() {
+    els = {
+      banner: $('banner'), bannerTitle: $('bannerTitle'), bannerSub: $('bannerSub'),
+      bannerMs: $('bannerMs'), liveDot: $('liveDot'),
+      up24: $('up24'), up24note: $('up24note'), up7: $('up7'), up7note: $('up7note'),
+      up30: $('up30'), up30note: $('up30note'), avgMs: $('avgMs'), avgNote: $('avgNote'),
+      incidentList: $('incidentList'), componentStatus: $('componentStatus'),
+      uptimeBars: $('uptimeBars'), uptime90: $('uptime90'),
+    };
+
+    var params = new URLSearchParams(window.location.search);
+    var demoForced = params.has('demo');
+    var configured = FIREBASE_CONFIG.apiKey.indexOf('YOUR_') !== 0;
+
+    if (demoForced || !configured) {
+      // Demo mode: render mock data, no Firebase needed.
+      var mock = mockData();
+      renderBanner(mock.meta);
+      renderComponent(mock.meta);
+      // 7d is sliced from the first 7 daily buckets inside renderUptime.
+      renderUptime(mock.hourly, mock.daily90);
+      renderBars(dayIds(Date.now(), 90), mock.daily90);
+      renderIncidents(mock.incidents);
+      setInterval(function () {
+        var m = mockData();
+        renderBanner(m.meta);
+        renderComponent(m.meta);
+        renderIncidents(m.incidents);
+      }, REFRESH_MS);
+      return;
+    }
+
+    // Live mode.
+    try {
+      firebase.initializeApp(FIREBASE_CONFIG);
+    } catch (e) {
+      renderBanner(null);
+      els.bannerSub.textContent = 'Firebase failed to start: ' + e.message;
+      return;
+    }
+    var db = firebase.firestore();
+
+    var lastMeta = null;
+    db.doc('meta/current').onSnapshot(function (snap) {
+      var meta = snap.exists ? snap.data() : null;
+      if (meta) meta.checkedAt = toMs(meta.checkedAt);
+      lastMeta = meta;
+      renderBanner(meta);
+      renderComponent(meta);
+    }, function () {
+      lastMeta = null;
+      renderBanner(null);
+      renderComponent(null);
+    });
+
+    db.collection('incidents').orderBy('start', 'desc').limit(20).onSnapshot(function (snap) {
+      renderIncidents(snap.docs.map(function (d) {
+        var x = d.data();
+        x.id = d.id;
+        return x;
+      }));
+    });
+
+    // Stats come from ONE precomputed doc (meta/summary), written by the
+    // checker after every run. The page used to read 114 bucket docs
+    // every minute — that is what burned the free Firestore read quota.
+    db.doc('meta/summary').onSnapshot(function (snap) {
+      var s = snap.exists ? snap.data() : null;
+      var hourly = (s && s.hourly) || [];
+      var daily = (s && s.daily) || [];
+      renderUptime(hourly, daily);
+      renderBars(dayIds(Date.now(), 90), daily);
+    });
+
+    // Re-render the banner every minute so "Last checked x min ago" stays
+    // fresh. This reads nothing from Firestore — it reuses lastMeta.
+    setInterval(function () {
+      if (lastMeta) {
+        renderBanner(lastMeta);
+        renderComponent(lastMeta);
+      }
+    }, REFRESH_MS);
+  }
+
+  if (typeof document !== 'undefined') {
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', boot);
+    } else {
+      boot();
+    }
+  }
+
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = { uptimePct: uptimePct, classifyStatus: classifyStatus, fmtDuration: fmtDuration, timeAgo: timeAgo, hourIds: hourIds, dayIds: dayIds, fmtPct: fmtPct, toMs: toMs };
+  }
+})();

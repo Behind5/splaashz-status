@@ -1,0 +1,5 @@
+.firebase/
+node_modules/
+deploy/
+*.key
+sa-key*.json

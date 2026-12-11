@@ -1,0 +1,14 @@
+{
+  "hosting": {
+    "site": "splaashz-status",
+    "ignore": [
+      "firebase.json",
+      "**/.*",
+      "**/node_modules/**"
+    ],
+    "public": "web"
+  },
+  "firestore": {
+    "rules": "firestore.rules"
+  }
+}

@@ -1,0 +1,157 @@
+/* Splaashz Status — dark + gold, same family as the Splaashz admin. */
+* { box-sizing: border-box; }
+:root {
+  --bg: #0a0a0f;
+  --surface: #131318;
+  --surface-2: #1a1a21;
+  --border: #26262e;
+  --text: #f4f4f5;
+  --muted: #9b9ba4;
+  --gold: #facc15;
+  --gold-dim: #eab308;
+  --green: #22c55e;
+  --red: #ef4444;
+  --amber: #f59e0b;
+}
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  overflow-x: clip;
+  background: var(--bg);
+  color: var(--text);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  line-height: 1.5;
+}
+/* Hide the page scrollbar — touch scrolling still works. */
+html { scrollbar-width: none; }
+::-webkit-scrollbar { display: none; }
+.wrap { max-width: 860px; margin: 0 auto; padding: 28px 18px 48px; }
+
+/* Header */
+.brand { display: flex; align-items: center; gap: 14px; margin-bottom: 22px; }
+.mark {
+  width: 52px; height: 52px; flex: 0 0 52px;
+  border-radius: 14px;
+  object-fit: contain;
+}
+.brand h1 { margin: 0; font-size: 26px; letter-spacing: .2px; }
+.brand h1 span { color: var(--gold); font-weight: 600; }
+.sub { margin: 2px 0 0; color: var(--muted); font-size: 14px; }
+.sub strong { color: var(--text); font-weight: 600; }
+.live-dot {
+  margin-left: auto; display: flex; align-items: center; gap: 7px;
+  font-size: 12px; color: var(--muted);
+  border: 1px solid var(--border); border-radius: 999px; padding: 5px 11px;
+  background: var(--surface);
+}
+.live-dot span {
+  width: 8px; height: 8px; border-radius: 50%; background: var(--green);
+  animation: pulse 2s infinite;
+}
+@keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: .35; } }
+
+/* Status banner */
+.banner {
+  display: flex; align-items: center; gap: 16px;
+  background: linear-gradient(135deg, #17171d, var(--surface));
+  border: 1px solid var(--border); border-radius: 16px;
+  padding: 22px 22px;
+}
+.banner-dot { width: 18px; height: 18px; flex: 0 0 18px; border-radius: 50%; background: var(--amber); }
+.banner.up .banner-dot { background: var(--green); box-shadow: 0 0 0 5px rgba(34,197,94,.18); }
+.banner.down .banner-dot { background: var(--red); box-shadow: 0 0 0 5px rgba(239,68,68,.18); }
+.banner.unknown .banner-dot { background: var(--amber); box-shadow: 0 0 0 5px rgba(245,158,11,.18); }
+.banner-title { font-size: 24px; font-weight: 700; }
+.banner.up .banner-title { color: var(--green); }
+.banner.down .banner-title { color: var(--red); }
+.banner.unknown .banner-title { color: var(--amber); }
+.banner-sub { color: var(--muted); font-size: 14px; margin-top: 2px; }
+.banner-side { margin-left: auto; text-align: right; }
+.banner-ms { font-size: 24px; font-weight: 700; }
+.banner-ms-label { color: var(--muted); font-size: 12px; }
+
+/* Components */
+.components { margin-top: 14px; }
+.component {
+  display: flex; align-items: center; justify-content: space-between;
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 14px; padding: 16px 18px;
+}
+.component-name { font-weight: 600; font-size: 15px; }
+.component-name span { color: var(--muted); font-weight: 400; font-size: 13.5px; margin-left: 6px; }
+.component-status { font-size: 13.5px; font-weight: 600; }
+.component-status.up { color: var(--green); }
+.component-status.down { color: var(--red); }
+.component-status.unknown { color: var(--amber); }
+
+/* Uptime history */
+.uptime-history { margin-top: 22px; }
+.history-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 10px; }
+.history-head h2 { font-size: 18px; margin: 0; }
+.history-range { color: var(--muted); font-size: 13.5px; }
+.history-range span { color: var(--text); font-weight: 600; }
+.bars { display: flex; gap: 2px; align-items: stretch; height: 34px; }
+.bar { flex: 1; border-radius: 2px; background: var(--green); min-width: 0; }
+.bar.partial { background: var(--amber); }
+.bar.down { background: var(--red); }
+.bar.nodata { background: #2a2a33; }
+.bars-legend { display: flex; justify-content: space-between; color: var(--muted); font-size: 12.5px; margin-top: 6px; }
+
+/* Uptime cards */
+.cards {
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px;
+  margin-top: 14px;
+}
+.card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 14px; padding: 16px;
+}
+.card-label { color: var(--muted); font-size: 12.5px; }
+.card-value { font-size: 26px; font-weight: 700; margin-top: 4px; }
+.card-value.good { color: var(--green); }
+.card-value.bad { color: var(--red); }
+.card-note { color: var(--muted); font-size: 12.5px; margin-top: 2px; }
+
+/* Incidents */
+.incidents { margin-top: 28px; }
+.incidents h2 { font-size: 18px; margin: 0 0 4px; }
+.hint { color: var(--muted); font-size: 13.5px; margin: 0 0 12px; }
+.incident-list { list-style: none; margin: 0; padding: 0; }
+.incident {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px;
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 12px; padding: 13px 16px; margin-bottom: 8px;
+}
+.incident .badge {
+  font-size: 11.5px; font-weight: 700; letter-spacing: .4px; text-transform: uppercase;
+  border-radius: 999px; padding: 3px 9px;
+}
+.badge.ongoing { background: rgba(239,68,68,.15); color: var(--red); }
+.badge.resolved { background: rgba(34,197,94,.13); color: var(--green); }
+.incident .when { font-weight: 600; }
+.incident .meta { color: var(--muted); font-size: 13.5px; }
+.incident.empty { color: var(--muted); }
+
+footer { margin-top: 30px; color: var(--muted); font-size: 13px; }
+footer p { margin: 4px 0; }
+.heart { color: var(--gold); }
+
+@media (max-width: 640px) {
+  .wrap { padding: 20px 16px 40px; }
+  .brand { flex-wrap: wrap; row-gap: 10px; }
+  .mark { width: 44px; height: 44px; flex: 0 0 44px; }
+  .brand h1 { font-size: 22px; }
+  .banner { flex-wrap: wrap; gap: 12px; padding: 18px; }
+  .banner-title, .banner-ms { font-size: 20px; }
+  .banner-side { margin-left: 0; text-align: left; display: flex; align-items: baseline; gap: 6px; }
+  .component { flex-wrap: wrap; gap: 4px 10px; }
+  .cards { grid-template-columns: repeat(2, 1fr); }
+  .bars { height: 40px; }
+  .card { padding: 14px; }
+}
+
+@media (max-width: 380px) {
+  .card-value { font-size: 22px; }
+  .banner-title { font-size: 19px; }
+  .history-head { flex-wrap: wrap; gap: 2px 10px; }
+}

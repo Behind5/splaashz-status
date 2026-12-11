@@ -1,0 +1,42 @@
+name: Check splaashz.com
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install checker dependencies
+        run: |
+          npm install --no-audit --no-fund --prefix scripts
+          npm install --no-audit --no-fund --prefix functions/recordCheck
+      - uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.GCP_SA_KEY }}
+      - name: Probe site and record result
+        env:
+          CHECKER_KEY: ${{ secrets.CHECKER_KEY }}
+        run: |
+          set -euo pipefail
+          if [ -z "${CHECKER_KEY:-}" ]; then
+            echo "CHECKER_KEY secret is not set — add it in repo Settings > Secrets."
+            exit 1
+          fi
+          out=$(curl -s -o /dev/null -w "%{http_code} %{time_total}" --max-time 25 https://splaashz.com 2>/dev/null || true)
+          code=$(echo "$out" | awk '{print $1}')
+          total=$(echo "$out" | awk '{print $2}')
+          if [ -z "$code" ]; then code=0; total=25; fi
+          ms=$(awk -v t="$total" 'BEGIN {printf "%d", t * 1000}')
+          if [ "$code" -ge 200 ] && [ "$code" -lt 400 ]; then
+            status="up"
+          else
+            status="down"
+          fi
+          echo "site http=$code time_ms=$ms status=$status"
+          node scripts/record-check.js "$status" "$ms" "$code"

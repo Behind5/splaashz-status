@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0a0a0f">
+<title>Splaashz Status</title>
+<meta name="description" content="Live availability of splaashz.com — uptime and incident history.">
+<link rel="icon" type="image/png" href="/favicon.png">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="wrap">
+    <header class="brand">
+      <img class="mark" src="logo-icon.png" alt="Splaashz logo">
+      <div>
+        <h1>Splaashz <span>Status</span></h1>
+        <p class="sub">Live availability of <strong>splaashz.com</strong></p>
+      </div>
+      <div class="live-dot" id="liveDot" title="Live"><span></span>Live</div>
+    </header>
+
+    <section class="banner" id="banner">
+      <div class="banner-dot" id="bannerDot"></div>
+      <div class="banner-text">
+        <div class="banner-title" id="bannerTitle">Checking…</div>
+        <div class="banner-sub" id="bannerSub">Waiting for the first check.</div>
+      </div>
+      <div class="banner-side">
+        <div class="banner-ms" id="bannerMs">—</div>
+        <div class="banner-ms-label">response time</div>
+      </div>
+    </section>
+
+    <section class="components">
+      <div class="component">
+        <div class="component-name">Website <span>splaashz.com</span></div>
+        <div class="component-status up" id="componentStatus">Operational</div>
+      </div>
+    </section>
+
+    <section class="uptime-history">
+      <div class="history-head">
+        <h2>Uptime</h2>
+        <div class="history-range">Last 90 days · <span id="uptime90">—</span></div>
+      </div>
+      <div class="bars" id="uptimeBars"></div>
+      <div class="bars-legend"><span>90 days ago</span><span>Today</span></div>
+    </section>
+
+    <section class="cards">
+      <div class="card">
+        <div class="card-label">Uptime · 24 hours</div>
+        <div class="card-value" id="up24">—</div>
+        <div class="card-note" id="up24note">—</div>
+      </div>
+      <div class="card">
+        <div class="card-label">Uptime · 7 days</div>
+        <div class="card-value" id="up7">—</div>
+        <div class="card-note" id="up7note">—</div>
+      </div>
+      <div class="card">
+        <div class="card-label">Uptime · 30 days</div>
+        <div class="card-value" id="up30">—</div>
+        <div class="card-note" id="up30note">—</div>
+      </div>
+      <div class="card">
+        <div class="card-label">Avg response · 24 hours</div>
+        <div class="card-value" id="avgMs">—</div>
+        <div class="card-note" id="avgNote">—</div>
+      </div>
+    </section>
+
+    <section class="incidents">
+      <h2>Incidents</h2>
+      <p class="hint" id="incidentHint">Newest first. An incident opens the moment the site stops responding and closes when it comes back.</p>
+      <ul class="incident-list" id="incidentList">
+        <li class="incident empty">Loading…</li>
+      </ul>
+    </section>
+
+    <footer>
+      <p>© 2026 Splaashz — Way of Sunnah</p>
+      <p>Developed with <span class="heart">♥</span> Behind 5</p>
+    </footer>
+  </main>
+
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

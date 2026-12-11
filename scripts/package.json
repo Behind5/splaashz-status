@@ -1,0 +1,2 @@
+{"dependencies":{"firebase-admin":"^12.6.0","firebase-functions":"^4.9.0"},"main":"record-check.js","name":"splaashz-status-checker","private":true,"version":"1.0.0"}
+
