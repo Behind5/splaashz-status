@@ -161,9 +161,15 @@
     var dIds = dayIds(now, 90);
     var daily = buckets(90, 7);
     daily.forEach(function (b, i) { b._id = dIds[i]; });
+    var loadPoints = [];
+    for (var li = 0; li < 24; li++) {
+      var wave = 40 + 26 * Math.sin((li / 24) * Math.PI * 2 - 1.2) + (li % 5) * 2;
+      loadPoints.push({ t: now - (23 - li) * H, pct: Math.round(Math.max(12, Math.min(92, wave))) });
+    }
     return {
       meta: { status: 'up', ms: 312, http: 200, checkedAt: now - 2 * 60 * 1000, incidentId: null },
       hourly: buckets(24, 0),
+      load: { points: loadPoints, current: loadPoints[23].pct, updatedAt: now - 4 * 60 * 1000 },
       daily90: daily,
       incidents: [
         { id: 'demo1', start: now - 1 * D - 3 * H, end: now - 1 * D - 3 * H + 14 * 60 * 1000, duration_minutes: 14, cause: 'HTTP 500', resolved: true },
@@ -186,7 +192,7 @@
     els.bannerTitle.textContent = c.title;
     els.bannerSub.textContent = c.sub;
     els.bannerMs.textContent = meta && typeof meta.ms === 'number' ? meta.ms + ' ms' : '—';
-    els.liveDot.style.display = '';
+    if (els.liveDot) els.liveDot.style.display = '';
   }
 
   function renderUptime(hourly, daily) {
@@ -263,6 +269,73 @@
     }
   }
 
+
+  function fmtHour(tsMs) {
+    try {
+      return new Intl.DateTimeFormat('en-GB', {
+        timeZone: TZ, hour: 'numeric', hour12: true,
+      }).format(new Date(tsMs));
+    } catch (e) {
+      return '';
+    }
+  }
+
+  function loadSvg(points) {
+    var W = 720, H = 190, padL = 36, padR = 12, padT = 14, padB = 24;
+    var iw = W - padL - padR, ih = H - padT - padB;
+    var n = points.length;
+    function x(i) { return padL + (n === 1 ? iw / 2 : (i / (n - 1)) * iw); }
+    function y(pct) { return padT + ih - (Math.max(0, Math.min(100, pct)) / 100) * ih; }
+    var line = '';
+    points.forEach(function (p, i) {
+      line += (i === 0 ? 'M' : 'L') + x(i).toFixed(1) + ' ' + y(p.pct).toFixed(1) + ' ';
+    });
+    var area = line + 'L' + x(n - 1).toFixed(1) + ' ' + (padT + ih) +
+      ' L' + x(0).toFixed(1) + ' ' + (padT + ih) + ' Z';
+    var grid = '';
+    [25, 50, 75].forEach(function (g) {
+      grid += '<line x1="' + padL + '" x2="' + (W - padR) + '" y1="' + y(g) + '" y2="' + y(g) +
+        '" stroke="rgba(196,168,255,.14)" stroke-dasharray="3 5"/>' +
+        '<text x="' + (padL - 6) + '" y="' + (y(g) + 3) +
+        '" fill="#8f89ad" font-size="10" text-anchor="end">' + g + '%</text>';
+    });
+    var labels = '';
+    for (var i = 0; i < n; i += 6) {
+      labels += '<text x="' + x(i).toFixed(1) + '" y="' + (H - 6) +
+        '" fill="#8f89ad" font-size="10" text-anchor="middle">' + fmtHour(points[i].t) + '</text>';
+    }
+    var last = points[n - 1];
+    return '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Server load, last 24 hours">' +
+      '<defs><linearGradient id="loadFill" x1="0" y1="0" x2="0" y2="1">' +
+      '<stop offset="0" stop-color="#a78bfa" stop-opacity=".45"/>' +
+      '<stop offset="1" stop-color="#a78bfa" stop-opacity="0"/></linearGradient></defs>' +
+      grid +
+      '<path d="' + area + '" fill="url(#loadFill)"/>' +
+      '<path d="' + line + '" fill="none" stroke="#c4a8ff" stroke-width="2.5" ' +
+      'stroke-linejoin="round" stroke-linecap="round"/>' +
+      '<circle cx="' + x(n - 1).toFixed(1) + '" cy="' + y(last.pct).toFixed(1) +
+      '" r="4.5" fill="#e0c8ff"/>' + labels + '</svg>';
+  }
+
+  function renderLoad(data) {
+    if (!els.loadChart) return;
+    var points = (data && data.points) || [];
+    if (!points.length) {
+      els.loadNow.textContent = '—';
+      els.loadNote.textContent = 'current load';
+      els.loadChart.innerHTML = '';
+      return;
+    }
+    var current = typeof data.current === 'number'
+      ? data.current : points[points.length - 1].pct;
+    els.loadNow.textContent = current + '%';
+    var upd = toMs(data.updatedAt);
+    els.loadNote.textContent = 'current load' +
+      (upd ? ' · updated ' + timeAgo(upd, Date.now()) : '');
+    if (els.loadFrom) els.loadFrom.textContent = fmtHour(points[0].t);
+    els.loadChart.innerHTML = loadSvg(points);
+  }
+
   function renderBars(dayIdList, dailyBuckets) {
     var barsEl = els.uptimeBars;
     if (!barsEl) return;
@@ -298,6 +371,7 @@
       up30: $('up30'), up30note: $('up30note'), avgMs: $('avgMs'), avgNote: $('avgNote'),
       incidentList: $('incidentList'), componentStatus: $('componentStatus'),
       uptimeBars: $('uptimeBars'), uptime90: $('uptime90'),
+      loadNow: $('loadNow'), loadNote: $('loadNote'), loadChart: $('loadChart'), loadFrom: $('loadFrom'),
     };
 
     var params = new URLSearchParams(window.location.search);
@@ -312,12 +386,14 @@
       // 7d is sliced from the first 7 daily buckets inside renderUptime.
       renderUptime(mock.hourly, mock.daily90);
       renderBars(dayIds(Date.now(), 90), mock.daily90);
+      renderLoad(mock.load);
       renderIncidents(mock.incidents);
       setInterval(function () {
         var m = mockData();
         renderBanner(m.meta);
         renderComponent(m.meta);
         renderIncidents(m.incidents);
+        renderLoad(m.load);
       }, REFRESH_MS);
       return;
     }
@@ -362,6 +438,12 @@
       var daily = (s && s.daily) || [];
       renderUptime(hourly, daily);
       renderBars(dayIds(Date.now(), 90), daily);
+    });
+
+    db.doc('meta/load').onSnapshot(function (snap) {
+      renderLoad(snap.exists ? snap.data() : null);
+    }, function () {
+      renderLoad(null);
     });
 
     // Re-render the banner every minute so "Last checked x min ago" stays
