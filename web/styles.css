@@ -32,3 +32,11 @@ footer{color:#8f89ad;text-align:center;font-size:13px;padding:8px}
 .notchbtn .dot{background:#a78bfa}
 .notchwrap .notch{background:#050508;border-color:#2d2748;border-radius:34px}
 .notchwrap.open .notchbtn{padding:11px 30px;transform:scale(1.05)}
+
+body{background:radial-gradient(900px 500px at 15% -10%,#4b357f 0,transparent 55%),radial-gradient(800px 450px at 95% 0,#2e1f57 0,transparent 50%),#17141f}
+.panel,.topbar{background:linear-gradient(150deg,rgba(255,255,255,.07),rgba(255,255,255,.025));backdrop-filter:blur(18px);border:1px solid rgba(196,168,255,.22);box-shadow:0 24px 60px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.12)}
+.hero{background:radial-gradient(circle at 88% 0,rgba(167,139,250,.45),transparent 45%),linear-gradient(150deg,rgba(255,255,255,.09),rgba(255,255,255,.03))}
+h1{font-size:44px;letter-spacing:-.02em}.big{background:linear-gradient(90deg,#fff,#c4a8ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.schema-card{margin-left:auto;width:300px;background:rgba(10,8,18,.45);border:1px solid rgba(196,168,255,.25);border-radius:22px;padding:14px}.schema-card p{text-align:center;color:#a49fc0;font-size:11px;margin:6px 0 0}
+.heroMs{margin-left:0}.bars>*{background:linear-gradient(180deg,#c4a8ff,#6d4fc2);opacity:.9}
+@media(max-width:820px){.schema-card{width:100%;margin-left:0}h1{font-size:32px}}
