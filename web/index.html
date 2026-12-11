@@ -1,13 +1,9 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#23232e"><title>Splaashz Status</title><meta name="description" content="Live availability of splaashz.com"><link rel="icon" href="/favicon.png"><link rel="stylesheet" href="styles.css?v=4"></head><body>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#23232e"><title>Splaashz Status</title><meta name="description" content="Live availability of splaashz.com"><link rel="icon" href="/favicon.png"><link rel="stylesheet" href="styles.css?v=6"></head><body>
 <div class="shell">
-<aside class="side">
-<div class="brand"><img src="logo-icon.png" alt=""><div><b>Splaashz</b><small>Status</small></div></div>
-<p class="navlabel">GENERAL</p>
-<a class="nav active" href="#">◎ Dashboard</a><a class="nav" href="#uptime">◉ Monitoring</a><a class="nav" href="#incidents">▤ Incidents</a><a class="nav" href="https://splaashz.com">↗ Website</a>
-<p class="navlabel">SERVICE</p>
-<div class="service"><span class="dot"></span><div><b>splaashz.com</b><small id="componentStatus">Operational</small></div></div>
-<div class="live" id="liveDot"><span></span>Live</div>
-<div class="notch"><div class="notchbar"><span></span></div><p class="navlabel">LIVE STATUS</p>
+
+<header class="topbar"><div class="brand"><img src="logo-icon.png" alt=""><div><b>Splaashz</b><small>Status</small></div></div>
+<nav><a href="#">Dashboard</a><a href="#uptime">Monitoring</a><a href="#incidents">Incidents</a><a href="https://splaashz.com">Website</a></nav>
+<div class="notchwrap"><button class="notchbtn" id="notchBtn"><span class="dot"></span><span id="notchBtnText">Live Status</span><span>▾</span></button><div class="notch"><div class="notchbar"><span></span></div><p class="navlabel">LIVE STATUS</p>
 <div class="nrow"><span>Status</span><b id="notchStatus">Checking…</b></div>
 <div class="nrow"><span>Last Check</span><b id="notchCheck">—</b></div>
 <div class="nrow"><span>Response Time</span><b id="notchMs">—</b></div>
@@ -17,9 +13,7 @@
 <g fill="#d9d3f5" font-size="9" text-anchor="middle"><text x="35" y="63">Visitor</text><text x="110" y="63">Cloudflare</text><text x="185" y="63">Server</text><text x="110" y="103">Database</text></g>
 <circle cx="110" cy="60" r="4" fill="#c4a8ff"><animate attributeName="r" values="3;6;3" dur="1.6s" repeatCount="indefinite"/></circle></svg>
 <p class="schema-note">Server schema · visualization</p></div>
-<div class="sidefoot">Feel The Freshness</div>
-</aside>
-<main>
+</div></header><main>
 <section class="panel hero" id="banner"><div><p class="eyebrow">SYSTEM STATUS</p><h1 id="bannerTitle">Checking…</h1><p class="muted" id="bannerSub">Waiting for the first check.</p></div><div class="heroMs"><b id="bannerMs">—</b><small>response time</small></div><div class="banner-dot" id="bannerDot"></div></section>
 <section class="panel" id="uptime"><div class="head"><h2>◎ Uptime Activity</h2><span class="pill">Last 90 days · <b id="uptime90">—</b></span></div>
 <div class="legend"><span><i class="l1"></i>Down</span><span><i class="l2"></i>Partial</span><span><i class="l3"></i>Good</span><span><i class="l4"></i>Best</span></div>
@@ -33,4 +27,4 @@
 <section class="panel" id="incidents"><div class="head"><h2>Incidents</h2><span class="pill">Newest first</span></div><p class="muted" id="incidentHint"></p><ul id="incidentList"><li class="incident">Loading…</li></ul></section>
 <footer>© 2026 Splaashz — Feel The Freshness · Developed with ♥ Behind 5</footer>
 </main></div>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script><script src="app.js"></script><script>setInterval(function(){var t=document.getElementById('bannerTitle'),s=document.getElementById('bannerSub'),m=document.getElementById('bannerMs');if(t)document.getElementById('notchStatus').textContent=t.textContent;if(s)document.getElementById('notchCheck').textContent=s.textContent.replace('Last checked ','');if(m)document.getElementById('notchMs').textContent=m.textContent;},800);</script></body></html>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script><script src="app.js"></script><script>setInterval(function(){var t=document.getElementById('bannerTitle'),s=document.getElementById('bannerSub'),m=document.getElementById('bannerMs');if(t)document.getElementById('notchStatus').textContent=t.textContent;if(s)document.getElementById('notchCheck').textContent=s.textContent.replace('Last checked ','');if(m)document.getElementById('notchMs').textContent=m.textContent;},800);</script><script>document.getElementById('notchBtn').onclick=function(){document.querySelector('.notchwrap').classList.toggle('open')};</script></body></html>
