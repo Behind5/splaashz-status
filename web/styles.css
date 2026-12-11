@@ -53,3 +53,13 @@ h1{font-size:44px;letter-spacing:-.02em}.big{background:linear-gradient(90deg,#f
 .loadrow .big{margin:0}
 .loadchart{margin-top:8px}
 .loadchart svg{width:100%;height:auto;display:block}
+.toplogo{margin-left:auto;height:36px;width:auto;filter:invert(1);opacity:.95}
+html{scrollbar-width:none;-ms-overflow-style:none}
+::-webkit-scrollbar{width:0;height:0;display:none}
+body{overflow-x:clip;touch-action:manipulation}
+@media(max-width:820px){.shell{padding:14px;gap:14px}
+.topbar{padding:14px 18px;gap:14px}.toplogo{height:30px}
+.grid{grid-template-columns:1fr 1fr;gap:12px}
+.panel{padding:20px 18px;border-radius:20px}h1{font-size:30px}}
+@media(max-width:480px){.toplogo{height:26px}.grid{gap:10px}
+.stat .big{font-size:26px}}
