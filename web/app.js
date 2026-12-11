@@ -182,7 +182,7 @@
   function renderBanner(meta) {
     var c = classifyStatus(meta, Date.now());
     var banner = els.banner;
-    banner.className = 'banner ' + c.state;
+    banner.className = 'panel hero banner ' + c.state;
     els.bannerTitle.textContent = c.title;
     els.bannerSub.textContent = c.sub;
     els.bannerMs.textContent = meta && typeof meta.ms === 'number' ? meta.ms + ' ms' : '—';
