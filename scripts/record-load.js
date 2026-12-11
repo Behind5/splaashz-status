@@ -28,7 +28,7 @@ async function cfFetch(token, url, options) {
     }, (options && options.headers) || {}),
   }));
   const body = await res.json().catch(() => null);
-  if (!res.ok || !body || body.errors) {
+  if (!res.ok || !body || (body.errors && body.errors.length)) {
     const msg = body && body.errors && body.errors[0] && body.errors[0].message;
     throw new Error('cloudflare api error' + (msg ? ': ' + String(msg).slice(0, 100) : ' http ' + res.status));
   }
