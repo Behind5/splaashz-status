@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="theme-color" content="#23232e"><title>Splaashz Status</title><meta name="description" content="Live availability of splaashz.com"><link rel="icon" href="https://images.splaashz.com/favicon.png"><link rel="stylesheet" href="styles.css?v=11"></head><body>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="theme-color" content="#23232e"><title>Splaashz Status</title><meta name="description" content="Live availability of splaashz.com"><link rel="icon" href="https://images.splaashz.com/favicon.png"><link rel="stylesheet" href="styles.css?v=12"></head><body>
 <div class="shell">
 
 <header class="topbar"><div class="brand"><img class="brandlogo" src="https://images.splaashz.com/logo-icon.webp" alt="Splaashz"><div><b>Splaashz</b><small>Status</small></div></div>
@@ -7,8 +7,12 @@
 <section class="panel hero" id="banner"><div><p class="eyebrow">SYSTEM STATUS</p><h1 id="bannerTitle">Checking…</h1><p class="muted" id="bannerSub">Waiting for the first check.</p></div><div class="heroMs"><b id="bannerMs">—</b><small>response time</small></div><div class="banner-dot" id="bannerDot"></div></section>
 <section class="panel" id="load"><div class="head"><h2>◈ Server Load</h2><span class="pill">Last 24 hours</span></div><div class="loadrow"><b class="big" id="loadNow">—</b><p class="muted" id="loadNote">current load</p></div><div id="loadChart" class="loadchart"></div><div class="legend spread"><span id="loadFrom">24 hours ago</span><span>Now</span></div></section>
 <section class="panel" id="uptime"><div class="head"><h2>◎ Uptime Activity</h2><span class="pill">Last 90 days · <b id="uptime90">—</b></span></div>
-<div class="legend"><span><i class="l1"></i>Down</span><span><i class="l2"></i>Partial</span><span><i class="l3"></i>Good</span><span><i class="l4"></i>Best</span></div>
-<div class="bars" id="uptimeBars"></div><div class="legend spread"><span>90 days ago</span><span>Today</span></div></section>
+<div class="todayhead"><span>Today · hourly</span><span id="todayNote" class="muted"></span></div>
+<div class="hourstrip" id="hourStrip"></div>
+<div class="legend spread"><span>12 AM</span><span>6 AM</span><span>12 PM</span><span>6 PM</span><span>Now</span></div>
+<div class="legend"><span><i class="l4"></i>Up</span><span><i class="lpartial"></i>Partial</span><span><i class="ldown"></i>Down</span><span><i class="lnodata"></i>No data</span></div>
+<div class="bars" id="uptimeBars"></div><div class="legend spread"><span>90 days ago</span><span>Today</span></div>
+<p class="muted honest" id="uptimeHonest"></p><div class="tooltip" id="uptimeTip" hidden></div></section>
 <section class="grid">
 <div class="panel stat"><div class="head"><h3>◉ Uptime · 24h</h3><span class="pill">View</span></div><b class="big" id="up24">—</b><p id="up24note">—</p></div>
 <div class="panel stat"><div class="head"><h3>◎ Uptime · 7 days</h3><span class="pill">View</span></div><b class="big" id="up7">—</b><p id="up7note">—</p></div>
@@ -18,4 +22,4 @@
 <section class="panel" id="incidents"><div class="head"><h2>Incidents</h2><span class="pill">Newest first</span></div><p class="muted" id="incidentHint"></p><ul id="incidentList"><li class="incident">Loading…</li></ul></section>
 <footer>© 2026 Splaashz — Feel The Freshness<br>Developed with ♥ Behind 5</footer>
 </main></div>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script><script src="app.js?v=10"></script></body></html>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script><script src="app.js?v=11"></script></body></html>

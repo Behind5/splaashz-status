@@ -336,31 +336,77 @@
     els.loadChart.innerHTML = loadSvg(points);
   }
 
+  function tipBind(el, text) {
+    function show(e) {
+      var tip = els.uptimeTip; if (!tip) return;
+      tip.textContent = text; tip.hidden = false;
+      var panel = el.closest('.panel').getBoundingClientRect();
+      var r = el.getBoundingClientRect();
+      tip.style.left = Math.max(8, Math.min(panel.width - 250, r.left - panel.left - 60)) + 'px';
+      tip.style.top = (r.top - panel.top - tip.offsetHeight - 10) + 'px';
+    }
+    el.addEventListener('mouseenter', show);
+    el.addEventListener('click', show);
+    el.addEventListener('mouseleave', function () { if (els.uptimeTip) els.uptimeTip.hidden = true; });
+  }
+
+  function bucketState(b) {
+    if (!b) return { cls: 'nodata', pct: null };
+    var total = (b.up || 0) + (b.down || 0);
+    if (!total) return { cls: 'nodata', pct: null };
+    var pct = (b.up / total) * 100;
+    return { cls: pct >= 100 ? '' : pct >= 50 ? 'partial' : 'down', pct: pct, total: total };
+  }
+
+  function renderHours(hourly) {
+    var strip = els.hourStrip; if (!strip) return;
+    strip.innerHTML = '';
+    // hourly newest-first (with _id when available); build last-24h oldest->now
+    var byId = {}; hourly.forEach(function (b) { if (b._id) byId[b._id] = b; });
+    var ids = hourIds(Date.now(), 24);
+    var ordered = ids.map(function (id, i) { return byId[id] || (Object.keys(byId).length ? null : hourly[i] || null); }).reverse();
+    var downChecks = 0, totalChecks = 0;
+    ordered.forEach(function (b, i) {
+      var st = bucketState(b);
+      var bar = document.createElement('div');
+      bar.className = 'hbar' + (st.cls ? ' ' + st.cls : '');
+      var avg = b && st.total ? Math.round((b.totalMs || 0) / st.total) : 0;
+      bar.style.height = st.pct === null ? '14%' : Math.max(22, Math.min(100, 30 + avg / 12)) + '%';
+      var when = fmtHour(Date.now() - (23 - i) * 3600 * 1000);
+      tipBind(bar, st.pct === null ? when + ' — no checks recorded'
+        : when + ' — ' + st.pct.toFixed(1) + '% up · ' + st.total + ' checks' + (b.down ? ' · ' + b.down + ' down' : '') + ' · avg ' + avg + ' ms');
+      if (b) { downChecks += b.down || 0; totalChecks += st.total || 0; }
+      strip.appendChild(bar);
+    });
+    if (els.todayNote) els.todayNote.textContent = totalChecks
+      ? totalChecks + ' checks in 24 h' + (downChecks ? ' · ' + downChecks + ' down' : ' · no downtime recorded')
+      : 'no checks recorded yet';
+  }
+
   function renderBars(dayIdList, dailyBuckets) {
     var barsEl = els.uptimeBars;
     if (!barsEl) return;
     var byId = {};
     dailyBuckets.forEach(function (b) { if (b._id) byId[b._id] = b; });
     barsEl.innerHTML = '';
-    dayIdList.forEach(function (id) {
+    var todayId = dayIdList[0];
+    dayIdList.slice().reverse().forEach(function (id) { // oldest -> today
       var b = byId[id];
+      var st = bucketState(b);
       var bar = document.createElement('div');
-      bar.className = 'bar';
-      if (!b) {
-        bar.className += ' nodata';
-        bar.title = id + ' — no data';
-      } else {
-        var total = (b.up || 0) + (b.down || 0);
-        var pct = total === 0 ? null : (b.up / total) * 100;
-        if (pct === null) { bar.className += ' nodata'; bar.title = id + ' — no data'; }
-        else if (pct >= 100) { bar.title = id + ' — 100% uptime'; }
-        else if (pct >= 95) { bar.className += ' partial'; bar.title = id + ' — ' + pct.toFixed(2) + '% uptime'; }
-        else { bar.className += ' down'; bar.title = id + ' — ' + pct.toFixed(2) + '% uptime'; }
-      }
+      bar.className = 'bar' + (st.cls ? ' ' + st.cls : '') + (id === todayId ? ' today' : '');
+      tipBind(bar, st.pct === null ? id + ' — no data recorded'
+        : id + ' — ' + st.pct.toFixed(2) + '% uptime · ' + st.total + ' checks' + (b.down ? ' · ' + b.down + ' down' : ''));
       barsEl.appendChild(bar);
     });
     var u90 = uptimePct(dailyBuckets);
     if (els.uptime90) els.uptime90.textContent = u90 ? fmtPct(u90) + ' uptime' : '—';
+    if (els.uptimeHonest) {
+      var days = dailyBuckets.length;
+      els.uptimeHonest.textContent = days
+        ? 'Based on ' + (u90 ? u90.checks : 0) + ' recorded checks over ' + days + ' day' + (days === 1 ? '' : 's') + '. Days with no checks are shown as no data, never counted as up.'
+        : 'No checks recorded yet.';
+    }
   }
 
   function boot() {
@@ -370,7 +416,7 @@
       up24: $('up24'), up24note: $('up24note'), up7: $('up7'), up7note: $('up7note'),
       up30: $('up30'), up30note: $('up30note'), avgMs: $('avgMs'), avgNote: $('avgNote'),
       incidentList: $('incidentList'), componentStatus: $('componentStatus'),
-      uptimeBars: $('uptimeBars'), uptime90: $('uptime90'),
+      uptimeBars: $('uptimeBars'), uptime90: $('uptime90'), hourStrip: $('hourStrip'), todayNote: $('todayNote'), uptimeTip: $('uptimeTip'), uptimeHonest: $('uptimeHonest'),
       loadNow: $('loadNow'), loadNote: $('loadNote'), loadChart: $('loadChart'), loadFrom: $('loadFrom'),
     };
 
@@ -385,7 +431,7 @@
       renderComponent(mock.meta);
       // 7d is sliced from the first 7 daily buckets inside renderUptime.
       renderUptime(mock.hourly, mock.daily90);
-      renderBars(dayIds(Date.now(), 90), mock.daily90);
+      renderBars(dayIds(Date.now(), 90), mock.daily90); renderHours(mock.hourly);
       renderLoad(mock.load);
       renderIncidents(mock.incidents);
       setInterval(function () {
@@ -437,7 +483,7 @@
       var hourly = (s && s.hourly) || [];
       var daily = (s && s.daily) || [];
       renderUptime(hourly, daily);
-      renderBars(dayIds(Date.now(), 90), daily);
+      renderBars(dayIds(Date.now(), 90), daily); renderHours(hourly);
     });
 
     db.doc('meta/load').onSnapshot(function (snap) {
