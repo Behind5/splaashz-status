@@ -23,7 +23,7 @@
     appId: '1:533401422354:web:8f3980541b8c32dd6366cb',
   };
 
-  var STALE_MS = 15 * 60 * 1000; // no check for 15 min = status unknown
+  var STALE_MS = 3 * 60 * 60 * 1000; // checker runs sparsely; stale only after 3 h
   var REFRESH_MS = 60 * 1000; // re-read stats every 60 seconds
   var TZ = 'Asia/Dhaka'; // display times in Dhaka time
 
@@ -132,6 +132,8 @@
     }
     var age = nowMs - meta.checkedAt;
     if (age > STALE_MS) {
+      if (meta.status === 'up') return { state: 'unknown', title: 'Last Known: Operational', sub: 'Checker delayed · last check was ' + timeAgo(meta.checkedAt, nowMs) + '.' };
+      if (meta.status === 'down') return { state: 'down', title: 'Last Known: Website Down', sub: 'Checker delayed · last check was ' + timeAgo(meta.checkedAt, nowMs) + '.' };
       return { state: 'unknown', title: 'Status Unknown', sub: 'Last check was ' + timeAgo(meta.checkedAt, nowMs) + '.' };
     }
     if (meta.status === 'up') {
